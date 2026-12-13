@@ -1,60 +1,41 @@
 using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using TMPro;
 
 public class ai_test : MonoBehaviour
 {
-    [Header("Ссылки на модули")]
-    public DirectLLMClient llmClient;
-    public DSLParser dslParser;
-    public BatchTranslator translator;
+    [Header("Ссылки для отладки")]
+    public GameStoryLoop storyLoop;
     public TMP_Text outputText;
 
-    [Header("Тестовый запрос")]
-    [TextArea(2, 4)]
-    public string testPrompt = "State: Vault alarm active. Action: Player hacked the main terminal.";
-
-    private bool isGenerating = false;
-
-    void Update()
+    private void OnEnable()
     {
-        if (llmClient == null || !llmClient.IsReady) return;
-
-        if (!isGenerating && outputText.text == "New Text")
+        if (storyLoop != null)
         {
-            outputText.text = "Весь пайплайн готов! Нажми [SPACE] для полного теста.";
-        }
+            storyLoop.OnSceneUpdatedForDebug += RenderSceneDebug;
 
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && !isGenerating)
-        {
-            _ = RunFullPipelineTest();
+            // Если сцена уже идёт в момент нажатия кнопки '~', сразу выводим её текст
+            if (storyLoop.CurrentScene != null)
+            {
+                RenderSceneDebug(storyLoop.CurrentScene, "ТЕКУЩАЯ СЦЕНА");
+            }
         }
     }
 
-    private async Task RunFullPipelineTest()
+    private void OnDisable()
     {
-        isGenerating = true;
-        float startTime = Time.realtimeSinceStartup;
+        if (storyLoop != null)
+        {
+            storyLoop.OnSceneUpdatedForDebug -= RenderSceneDebug;
+        }
+    }
 
-        // 1. Генерация сцены режиссёром
-        outputText.text = "1/3 Генерация сюжета и DSL...";
-        string rawDsl = await llmClient.AskDirectorAsync(testPrompt);
+    private void RenderSceneDebug(SceneData scene, string debugNote)
+    {
+        if (outputText == null || scene == null) return;
 
-        // 2. Парсинг строк, расчёт тиков + пауз и генерация поз 0:
-        outputText.text = "2/3 Парсинг таймлайна и генерация кастомных поз...";
-        SceneData scene = await dslParser.ParseSceneAsync(rawDsl, llmClient);
-
-        // 3. Пакетный перевод реплик и выборов на русский
-        outputText.text = "3/3 Перевод диалогов и кнопок на русский...";
-        await translator.TranslateSceneAsync(scene);
-
-        float elapsed = Time.realtimeSinceStartup - startTime;
-
-        // 4. Красивый вывод итоговой структуры сцены на экран
         StringBuilder sb = new StringBuilder();
-        sb.AppendLine($"=== СЦЕНА ГОТОВА за {elapsed:F1} сек | Всего тиков: {scene.totalTicks} ({scene.totalTicks / 10f:F1} сек) ===");
+        sb.AppendLine($"=== {debugNote} | Тиков: {scene.totalTicks} ({scene.totalTicks / 10f:F1} сек) ===");
         sb.AppendLine($"Локация: @{scene.locationId} | Память мира: {scene.worldState}\n");
 
         foreach (var act in scene.timeline)
@@ -67,12 +48,10 @@ public class ai_test : MonoBehaviour
             sb.AppendLine($"   «{act.text}»");
         }
 
-        sb.AppendLine($"\n=== КРУГ СУДЬБЫ (Выбор игрока) ===");
+        sb.AppendLine($"\n=== КРУГ СУДЬБЫ (Текущие кнопки) ===");
         sb.AppendLine($"1) {scene.choices[0]}");
         sb.AppendLine($"2) {scene.choices[1]}");
-        sb.AppendLine("\n[Нажми SPACE для следующего хода]");
 
         outputText.text = sb.ToString();
-        isGenerating = false;
     }
 }

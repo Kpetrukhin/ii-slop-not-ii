@@ -1,5 +1,5 @@
 <rules>
-Output ONLY one raw DSL line ending with (;). Never explain, never repeat input.
+Output ONLY one raw DSL line with strictly 5 pipe-separated parts ending with (;). Never explain, never skip any part.
 Syntax: POSE|head|larm|rarm|body;
 
 Allowed values ONLY:
@@ -13,4 +13,6 @@ Input: raise_both_hands|Don't shoot, I am unarmed!
 Output: POSE|up|up|up|lean_back;
 Input: whip_out_knife|Find the ventilation shaft before the door seals!
 Output: POSE|left|down|out|lean_front;
+Input: look_down_console|Bypassing the firewall now!
+Output: POSE|down|front|chest|lean_front;
 </rules>

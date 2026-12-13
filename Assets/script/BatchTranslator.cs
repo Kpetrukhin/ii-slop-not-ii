@@ -7,6 +7,7 @@ using UnityEngine.Networking;
 
 public class BatchTranslator : MonoBehaviour
 {
+    public static event Action<SceneData> OnSceneTranslated;
     [Header("Настройки локального переводчика (порт 11434, 3-й слот)")]
     public bool enableTranslation = true;
     public string translatorUrl = "http://127.0.0";
@@ -64,6 +65,13 @@ public class BatchTranslator : MonoBehaviour
             if (parsedLines.TryGetValue(choiceStartIndex + c, out string ruChoice))
                 scene.choices[c] = ruChoice;
         }
+
+        if (!enableTranslation || scene == null || scene.timeline.Count == 0)
+        {
+            OnSceneTranslated?.Invoke(scene);
+            return;
+        }
+        OnSceneTranslated?.Invoke(scene);
     }
 
     private Dictionary<int, string> ParseNumberedLines(string raw)
@@ -79,12 +87,20 @@ public class BatchTranslator : MonoBehaviour
                 string cleanText = line.Substring(dotIndex + 1).Trim();
 
                 // На случай, если модель всё-таки оставила [NAME] в начале строки — вырезаем
+                // Вырезаем [NAME] в начале строки, НО оставляем теги тона [agg], [kind], [neu]
                 if (cleanText.StartsWith("["))
                 {
                     int closeBracket = cleanText.IndexOf(']');
                     if (closeBracket > 0 && closeBracket + 1 < cleanText.Length)
-                        cleanText = cleanText.Substring(closeBracket + 1).Trim();
+                    {
+                        string tagInside = cleanText.Substring(1, closeBracket - 1).Trim().ToLowerInvariant();
+                        if (tagInside != "agg" && tagInside != "kind" && tagInside != "neu")
+                        {
+                            cleanText = cleanText.Substring(closeBracket + 1).Trim();
+                        }
+                    }
                 }
+
 
                 result[num] = cleanText;
             }

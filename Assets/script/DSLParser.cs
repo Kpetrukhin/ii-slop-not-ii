@@ -12,6 +12,8 @@ public class SceneData
     public string worldState;
     public List<DialogueAction> timeline = new List<DialogueAction>();
     public string[] choices = new string[2];
+    public string[] rawEnglishChoices = new string[2];
+    public string[] choiceTones = new string[2];
     public int totalTicks;
 }
 
@@ -86,13 +88,30 @@ public class DSLParser : MonoBehaviour
             {
                 scene.worldState = line.Substring(1).Trim();
             }
-            // 3. Варианты выбора (?Choice 1|Choice 2)
+            // 3. Варианты выбора (?[tone]Choice 1|[tone]Choice 2)
             else if (line.StartsWith("?"))
             {
                 string rawChoices = line.Substring(1);
                 string[] splitChoices = rawChoices.Split('|');
-                scene.choices[0] = splitChoices.Length > 0 ? splitChoices[0].Trim() : "Continue";
-                scene.choices[1] = splitChoices.Length > 1 ? splitChoices[1].Trim() : "Wait";
+
+                for (int c = 0; c < 2; c++)
+                {
+                    string rawOpt = c < splitChoices.Length ? splitChoices[c].Trim() : "[tac]Continue";
+                    scene.rawEnglishChoices[c] = rawOpt;
+
+                    // Отделяем тег цвета [agg]/[kind]/[tac] в choiceTones ДО перевода
+                    if (rawOpt.StartsWith("[") && rawOpt.IndexOf(']') > 1)
+                    {
+                        int closeIdx = rawOpt.IndexOf(']');
+                        scene.choiceTones[c] = rawOpt.Substring(1, closeIdx - 1).Trim().ToLowerInvariant();
+                        scene.choices[c] = rawOpt.Substring(closeIdx + 1).Trim();
+                    }
+                    else
+                    {
+                        scene.choiceTones[c] = "tac";
+                        scene.choices[c] = rawOpt;
+                    }
+                }
             }
             // 4. Реплика персонажа (NAME|emotion_id|anim_id|Dialogue)
             else if (line.Contains("|"))
@@ -193,6 +212,21 @@ public class DSLParser : MonoBehaviour
         else
         {
             Debug.LogWarning($"[DSLParser] Нестандартный ответ позы, применён Default: {rawPose}");
+        }
+
+        if (parts.Length >= 5 && parts[0].Trim().Equals("POSE", StringComparison.OrdinalIgnoreCase))
+        {
+            pose.head = parts[1].Trim().ToLowerInvariant();
+            pose.leftArm = parts[2].Trim().ToLowerInvariant();
+            pose.rightArm = parts[3].Trim().ToLowerInvariant();
+            pose.body = parts[4].Trim().ToLowerInvariant();
+        }
+        else if (parts.Length == 4 && parts[0].Trim().Equals("POSE", StringComparison.OrdinalIgnoreCase))
+        {
+            pose.head = parts[1].Trim().ToLowerInvariant();
+            pose.leftArm = parts[2].Trim().ToLowerInvariant();
+            pose.rightArm = parts[2].Trim().ToLowerInvariant();
+            pose.body = parts[3].Trim().ToLowerInvariant();
         }
 
         return pose;
