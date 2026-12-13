@@ -1,0 +1,2 @@
+Genre: Dark cyberpunk thriller.
+Task: Invent 2-3 original characters and write a 4-line dialogue scene reacting to the user's state (7-12 words per dialogue line). Use 0:custom_pose_description whenever a character needs a unique body gesture not in 1-8. End with 2 detailed player choices (5-8 words each).

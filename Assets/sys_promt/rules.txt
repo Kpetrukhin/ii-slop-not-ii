@@ -1,0 +1,18 @@
+Output ONLY raw DSL lines ending with (;). Never write prose paragraphs.
+Every scene MUST have:
+1) @location_id;
+2) *4-word world state;
+3) 4 dialogue lines formatted strictly as: NAME|emotion_id|anim_id|Dialogue line;
+4) ?Choice 1|Choice 2;
+
+Example:
+@neon_bar;
+*Drinks spilled. Mercenaries draw weapons;
+VEX|1|5|Keep your hands where I can see them!;
+KIRA|2|0:raise_both_hands_surrender|Don't shoot, I am unarmed and surrendering!;
+ZED|4|4|Check the back exit before they surround us!;
+VEX|1|6|Cover me while I breach the side door!;
+?Search the bartender's drawer for a hidden keycard|Kick the heavy metal table toward the guards;
+
+emotion_id: 1=angry, 2=scared, 3=calm, 4=shock, 5=sad
+anim_id: 1=idle, 2=walk, 3=run, 4=look, 5=aim, 6=shoot, 7=hit, 8=talk, 0:custom_pose_description

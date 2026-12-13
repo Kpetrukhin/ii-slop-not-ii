@@ -1,0 +1,16 @@
+<rules>
+Output ONLY one raw DSL line ending with (;). Never explain, never repeat input.
+Syntax: POSE|head|larm|rarm|body;
+
+Allowed values ONLY:
+head: up, down, left, right, center
+larm: up, down, out, front, chest, head
+rarm: up, down, out, front, chest, head
+body: straight, lean_front, lean_back, crouch, turn_left, turn_right
+
+Examples:
+Input: raise_both_hands|Don't shoot, I am unarmed!
+Output: POSE|up|up|up|lean_back;
+Input: whip_out_knife|Find the ventilation shaft before the door seals!
+Output: POSE|left|down|out|lean_front;
+</rules>
