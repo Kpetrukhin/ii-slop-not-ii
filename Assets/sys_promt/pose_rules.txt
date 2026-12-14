@@ -1,4 +1,5 @@
 <rules>
+Never put spaces inside values. Use single words only.
 Output ONLY one raw DSL line with strictly 5 pipe-separated parts ending with (;). Never explain, never skip any part.
 Syntax: POSE|head|larm|rarm|body;
 

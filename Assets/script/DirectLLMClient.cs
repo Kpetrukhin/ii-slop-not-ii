@@ -176,6 +176,7 @@ public class DirectLLMClient : MonoBehaviour
                 {{""role"": ""user"", ""content"": ""{EscapeJson(userMsg)}""}}
             ],
             ""temperature"": {temperature.ToString(System.Globalization.CultureInfo.InvariantCulture)},
+            ""repeat_penalty"": 1.15,
             ""max_tokens"": {maxTokens},
             ""stream"": {(stream ? "true" : "false")},
             ""reasoning_format"": ""none"",

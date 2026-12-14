@@ -27,17 +27,20 @@ public class GameStoryLoop : MonoBehaviour
 
     public event Action<SceneData, string> OnSceneUpdatedForDebug;
     public SceneData CurrentScene => _currentScene;
+
     private SceneData _currentScene;
     private float _currentTickFloat;
     private bool _isPlayingScene;
     private bool _slowMoTriggered;
 
-    // Флаги-замки от перезаписи вариантов и двойных кликов
+    // Замки от перезаписи вариантов и двойных кликов
     private bool _isWaitingForPlayerClick;
     private bool _isTransitioning;
 
+    // Хранилище для предзагруженных веток
     private Task<SceneData> _leftBranchTask;
     private Task<SceneData> _rightBranchTask;
+    private int _sceneGenerationId = 0; // Защита от устаревших фоновых задач при быстром скипе
 
     private async void Start()
     {
@@ -56,7 +59,7 @@ public class GameStoryLoop : MonoBehaviour
         while (llmClient == null || !llmClient.IsReady)
             await Task.Yield();
 
-        SceneData firstScene = await BuildFullSceneAsync(initialStoryPrompt);
+        SceneData firstScene = await BuildFullSceneAsync(initialStoryPrompt, "");
         StartScenePlayback(firstScene);
     }
 
@@ -71,7 +74,7 @@ public class GameStoryLoop : MonoBehaviour
     {
         if (!_isPlayingScene || _currentScene == null) return;
 
-        // Ускорение 2x работает ТОЛЬКО пока не началось слоу-мо и мы не ждём выбор игрока
+        // Ускорение 2x работает только до начала слоу-мо и появления выбора
         bool isFastForward = false;
         if (!_slowMoTriggered && !_isWaitingForPlayerClick)
         {
@@ -89,11 +92,11 @@ public class GameStoryLoop : MonoBehaviour
 
         UpdateSubtitles(currentTick);
 
-        // За 10 тиков до конца: открываем панель ОДИН раз и вешаем замок ожидания клика
+        // За 10 тиков до конца: слоу-мо, показ панели и замок выбора
         if (!_slowMoTriggered && currentTick >= _currentScene.totalTicks - slowMoLeadTicks)
         {
             _slowMoTriggered = true;
-            _isWaitingForPlayerClick = true; // ЗАМОК ВКЛЮЧЕН: варианты больше не изменятся до клика
+            _isWaitingForPlayerClick = true;
             Time.timeScale = slowMoTimeScale;
 
             if (speedIndicatorText != null)
@@ -116,10 +119,11 @@ public class GameStoryLoop : MonoBehaviour
 
     private void StartScenePlayback(SceneData scene)
     {
+        _sceneGenerationId++;
         _currentScene = scene;
         _currentTickFloat = 0f;
         _slowMoTriggered = false;
-        _isWaitingForPlayerClick = false; // Снимаем замок только при старте НОВОЙ сцены
+        _isWaitingForPlayerClick = false;
         _isTransitioning = false;
         _isPlayingScene = true;
         Time.timeScale = 1f;
@@ -132,17 +136,34 @@ public class GameStoryLoop : MonoBehaviour
 
         OnSceneUpdatedForDebug?.Invoke(scene, "АКТИВНАЯ СЦЕНА");
 
-        // Запускаем предзагрузку двух веток в фоне (они сохраняются ТОЛЬКО в Task и не трогают UI)
-        string promptLeft = $"State: {scene.worldState} Action: {CleanChoiceTag(scene.rawEnglishChoices[0])}";
-        string promptRight = $"State: {scene.worldState} Action: {CleanChoiceTag(scene.rawEnglishChoices[1])}";
+        // Запускаем последовательную фоновую предзагрузку двух веток, чтобы не душить GPU
+        _ = PreloadBranchesSequentiallyAsync(scene, _sceneGenerationId);
+    }
 
-        _leftBranchTask = BuildFullSceneAsync(promptLeft);
-        _rightBranchTask = BuildFullSceneAsync(promptRight);
+    private async Task PreloadBranchesSequentiallyAsync(SceneData baseScene, int genId)
+    {
+        string locContext = string.IsNullOrEmpty(baseScene.locationId) ? "unknown" : baseScene.locationId;
+        string prevEvent = string.IsNullOrEmpty(baseScene.plotGoal) ? "" : $"Previous event: {baseScene.plotGoal}. ";
+
+        string promptLeft = $"Current Location: {locContext}. {prevEvent}State: {baseScene.worldState}. Player action: {CleanChoiceTag(baseScene.rawEnglishChoices[0])}";
+        string promptRight = $"Current Location: {locContext}. {prevEvent}State: {baseScene.worldState}. Player action: {CleanChoiceTag(baseScene.rawEnglishChoices[1])}";
+
+        _leftBranchTask = null;
+        _rightBranchTask = null;
+
+        // 1. Генерируем левую ветку
+        _leftBranchTask = BuildFullSceneAsync(promptLeft, baseScene.locationId);
+        await _leftBranchTask;
+
+        if (genId != _sceneGenerationId) return;
+
+        // 2. Генерируем правую ветку
+        _rightBranchTask = BuildFullSceneAsync(promptRight, baseScene.locationId);
+        await _rightBranchTask;
     }
 
     private async void HandlePlayerChoice(int choiceIndex, string choiceRuText)
     {
-        // Если игрок ещё не дошёл до выбора или уже нажал кнопку — игнорируем
         if (!_isWaitingForPlayerClick || _isTransitioning) return;
 
         _isTransitioning = true;
@@ -156,16 +177,21 @@ public class GameStoryLoop : MonoBehaviour
         if (subtitleText != null)
             subtitleText.text = $"Выбор: {choiceRuText}\n(Синхронизация ветки сюжета...)";
 
+        // Ждём, пока нужное поле (_leftBranchTask или _rightBranchTask) перестанет быть null!
+        while ((choiceIndex == 0 ? _leftBranchTask : _rightBranchTask) == null)
+        {
+            await Task.Yield();
+        }
+
         Task<SceneData> chosenTask = (choiceIndex == 0) ? _leftBranchTask : _rightBranchTask;
         SceneData nextScene = await chosenTask;
 
         StartScenePlayback(nextScene);
     }
 
-    private async Task<SceneData> BuildFullSceneAsync(string statePrompt)
+    private async Task<SceneData> BuildFullSceneAsync(string statePrompt, string previousLoc)
     {
-        string currentLoc = _currentScene != null ? _currentScene.locationId : "";
-        SceneData scene = await dslParser.GenerateAndParseSceneAsync(statePrompt, llmClient, currentLoc);
+        SceneData scene = await dslParser.GenerateAndParseSceneAsync(statePrompt, llmClient, previousLoc);
         await translator.TranslateSceneAsync(scene);
         return scene;
     }

@@ -1,19 +1,14 @@
-Output ONLY raw DSL lines ending with (;). Never write dialogue lines.
+Output ONLY raw DSL lines ending with (;). NEVER copy names, words, or plots from examples.
 Rules:
 1) Include #LOC:room_id_color; ONLY if location changed. Omit if staying in the same room.
 2) *4-word world state;
-3) @GOAL:CHAR1,CHAR2|Core plot point and emotion for this 15s scene (max 12 words);
-4) ?[tone]Choice 1|[tone]Choice 2;
+3) @GOAL:CHAR1,CHAR2|NEW plot progression moving the story forward (never repeat Previous event, max 12 words);
+4) ?[tone]Choice 1|[tone]Opposite Choice 2;
 
-Example (new room):
-#LOC:server_room_red;
-*Alarms blare. Security approaching;
-@GOAL:KAI,LYRA|Terminal hacked, heavy blast doors closing, must find vent exit;
-?[agg]Shoot the door lock mechanism|[tac]Dive under the closing blast door;
+Example (different setting, do NOT copy):
+#LOC:train_cabin_warm;
+*Rain taps window. Train rattles;
+@GOAL:MARK,ELENA|Elena discovers a torn map inside the old suitcase and asks Mark about it;
+?[agg]Snatch the map away and hide it|[kind]Sit beside Elena and explain the truth;
 
-Example (same room):
-*Smoke fills room. Guard stunned;
-@GOAL:KAI,LYRA|Guard is down, grab his keycard before reinforcements arrive;
-?[agg]Take his weapon and hold the door|[kind]Help injured Lyra reach the elevator;
-
-tone (MUST pick 2 DIFFERENT tones): agg=attack/force, kind=help/save, tac=stealth/hack/escape
+tone (MUST pick 2 DIFFERENT tones): agg=attack/force/risk, kind=help/save/comfort, tac=stealth/smart/escape

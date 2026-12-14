@@ -748,8 +748,8 @@ MonoBehaviour:
   choicePanel: {fileID: 416970464}
   subtitleText: {fileID: 870812958}
   speedIndicatorText: {fileID: 372171482}
-  initialStoryPrompt: 'State: Vault alarm active. Action: Player hacked the main
-    terminal.'
+  initialStoryPrompt: 'State: Morning in a quiet country house, no alarms. Action:
+    Player wakes up in bed while his girlfriend Anya calls him from the kitchen.'
   baseTicksPerSecond: 10
   slowMoLeadTicks: 10
   slowMoTimeScale: 0.33
@@ -3359,7 +3359,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 72
+  m_fontSize: 36
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1

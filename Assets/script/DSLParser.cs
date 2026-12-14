@@ -8,6 +8,7 @@ using UnityEngine;
 [Serializable]
 public class SceneData
 {
+    public string plotGoal;
     public string locationId;
     public RoomLayoutData roomLayout;
     public string worldState;
@@ -103,6 +104,7 @@ public class DSLParser : MonoBehaviour
             else if (cmd.StartsWith("@GOAL:", StringComparison.OrdinalIgnoreCase))
             {
                 string goalPayload = cmd.Substring(6).Trim();
+                scene.plotGoal = goalPayload; // <-- СОХРАНЯЕМ ПАМЯТЬ СОБЫТИЯ
                 writerTask = GenerateDialoguesAsync(goalPayload, llmClient);
             }
             else if (cmd.StartsWith("?"))
