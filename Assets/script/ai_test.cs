@@ -1,57 +1,69 @@
-using System.Text;
 using UnityEngine;
 using TMPro;
 
 public class ai_test : MonoBehaviour
 {
-    [Header("Ссылки для отладки")]
-    public GameStoryLoop storyLoop;
-    public TMP_Text outputText;
+    [Header("4 окна вывода для каждого агента")]
+    public TMP_Text directorOutputText; // 1. Главный Режиссёр (#LOC, *, @GOAL, ?)
+    public TMP_Text sceneGenOutputText; // 2. Сценограф (ROOM|bg|floor|light|props)
+    public TMP_Text writerOutputText;   // 3. Сценарист (4 реплики NAME|emo|anim|text)
+    public TMP_Text poseOutputText;     // 4. Постановщик поз (POSE|head|larm|rarm|body)
+
+    private string _lastDirector = "Ожидание Режиссёра...";
+    private string _lastSceneGen = "Комната не менялась / ожидание...";
+    private string _lastWriter = "Ожидание Сценариста...";
+    private string _lastPose = "Кастомных поз (0:) пока не было...";
+
+    private void Awake()
+    {
+        DirectLLMClient.OnDebugDirectorRaw += HandleDirector;
+        DirectLLMClient.OnDebugSceneGenRaw += HandleSceneGen;
+        DirectLLMClient.OnDebugWriterRaw += HandleWriter;
+        DirectLLMClient.OnDebugPoseRaw += HandlePose;
+    }
+
+    private void OnDestroy()
+    {
+        DirectLLMClient.OnDebugDirectorRaw -= HandleDirector;
+        DirectLLMClient.OnDebugSceneGenRaw -= HandleSceneGen;
+        DirectLLMClient.OnDebugWriterRaw -= HandleWriter;
+        DirectLLMClient.OnDebugPoseRaw -= HandlePose;
+    }
 
     private void OnEnable()
     {
-        if (storyLoop != null)
-        {
-            storyLoop.OnSceneUpdatedForDebug += RenderSceneDebug;
-
-            // Если сцена уже идёт в момент нажатия кнопки '~', сразу выводим её текст
-            if (storyLoop.CurrentScene != null)
-            {
-                RenderSceneDebug(storyLoop.CurrentScene, "ТЕКУЩАЯ СЦЕНА");
-            }
-        }
+        RefreshAllPanels();
     }
 
-    private void OnDisable()
+    private void HandleDirector(string raw)
     {
-        if (storyLoop != null)
-        {
-            storyLoop.OnSceneUpdatedForDebug -= RenderSceneDebug;
-        }
+        _lastDirector = "=== 1. РЕЖИССЁР ===\n" + raw;
+        if (directorOutputText != null) directorOutputText.text = _lastDirector;
     }
 
-    private void RenderSceneDebug(SceneData scene, string debugNote)
+    private void HandleSceneGen(string raw)
     {
-        if (outputText == null || scene == null) return;
+        _lastSceneGen = "=== 2. СЦЕНОГРАФ ===\n" + raw;
+        if (sceneGenOutputText != null) sceneGenOutputText.text = _lastSceneGen;
+    }
 
-        StringBuilder sb = new StringBuilder();
-        sb.AppendLine($"=== {debugNote} | Тиков: {scene.totalTicks} ({scene.totalTicks / 10f:F1} сек) ===");
-        sb.AppendLine($"Локация: @{scene.locationId} | Память мира: {scene.worldState}\n");
+    private void HandleWriter(string raw)
+    {
+        _lastWriter = "=== 3. СЦЕНАРИСТ ===\n" + raw;
+        if (writerOutputText != null) writerOutputText.text = _lastWriter;
+    }
 
-        foreach (var act in scene.timeline)
-        {
-            string animInfo = act.animId == 0
-                ? $"ПОЗА [H:{act.customPose.head}, L:{act.customPose.leftArm}, R:{act.customPose.rightArm}, B:{act.customPose.body}]"
-                : $"Аним #{act.animId}";
+    private void HandlePose(string raw)
+    {
+        _lastPose = "=== 4. ПОЗЫ (0:) ===\n" + raw;
+        if (poseOutputText != null) poseOutputText.text = _lastPose;
+    }
 
-            sb.AppendLine($"[{act.startTick}-{act.endTick}] {act.characterName} (Эмо:{act.emotionId} | {animInfo}):");
-            sb.AppendLine($"   «{act.text}»");
-        }
-
-        sb.AppendLine($"\n=== КРУГ СУДЬБЫ (Текущие кнопки) ===");
-        sb.AppendLine($"1) {scene.choices[0]}");
-        sb.AppendLine($"2) {scene.choices[1]}");
-
-        outputText.text = sb.ToString();
+    private void RefreshAllPanels()
+    {
+        if (directorOutputText != null) directorOutputText.text = _lastDirector;
+        if (sceneGenOutputText != null) sceneGenOutputText.text = _lastSceneGen;
+        if (writerOutputText != null) writerOutputText.text = _lastWriter;
+        if (poseOutputText != null) poseOutputText.text = _lastPose;
     }
 }

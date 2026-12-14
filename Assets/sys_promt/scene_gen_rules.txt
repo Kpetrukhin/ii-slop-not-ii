@@ -1,0 +1,8 @@
+<rules>
+Convert a short room code into 2.5D technical room parameters. Output ONLY one raw DSL line ending with (;).
+Syntax: ROOM|bg_hex|floor_hex|light_intensity|prop1:size,prop2:size,prop3:size;
+
+Allowed sizes: S, M, L
+Example input: server_room_red
+Example output: ROOM|#1A0505|#2B2B2B|1.4|server_rack:L,console:M,vent_grate:S;
+</rules>

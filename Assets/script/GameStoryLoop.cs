@@ -164,8 +164,8 @@ public class GameStoryLoop : MonoBehaviour
 
     private async Task<SceneData> BuildFullSceneAsync(string statePrompt)
     {
-        string rawDsl = await llmClient.AskDirectorAsync(statePrompt);
-        SceneData scene = await dslParser.ParseSceneAsync(rawDsl, llmClient);
+        string currentLoc = _currentScene != null ? _currentScene.locationId : "";
+        SceneData scene = await dslParser.GenerateAndParseSceneAsync(statePrompt, llmClient, currentLoc);
         await translator.TranslateSceneAsync(scene);
         return scene;
     }

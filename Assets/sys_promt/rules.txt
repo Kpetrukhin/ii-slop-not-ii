@@ -1,19 +1,19 @@
-Output ONLY raw DSL lines ending with (;). Never write prose paragraphs.
-Every scene MUST have:
-1) @location_id;
+Output ONLY raw DSL lines ending with (;). Never write dialogue lines.
+Rules:
+1) Include #LOC:room_id_color; ONLY if location changed. Omit if staying in the same room.
 2) *4-word world state;
-3) 4 dialogue lines formatted strictly as: NAME|emotion_id|anim_id|Dialogue line;
+3) @GOAL:CHAR1,CHAR2|Core plot point and emotion for this 15s scene (max 12 words);
 4) ?[tone]Choice 1|[tone]Choice 2;
 
-Example:
-@neon_bar;
-*Drinks spilled. Mercenaries draw weapons;
-VEX|1|5|Keep your hands where I can see them!;
-KIRA|2|0:raise_both_hands_surrender|Don't shoot, I am unarmed and surrendering!;
-ZED|4|4|Check the back exit before they surround us!;
-VEX|1|6|Cover me while I breach the side door!;
-?[agg]Kick the heavy metal table toward the guards|[neu]Search the bartender's drawer for a hidden keycard;
+Example (new room):
+#LOC:server_room_red;
+*Alarms blare. Security approaching;
+@GOAL:KAI,LYRA|Terminal hacked, heavy blast doors closing, must find vent exit;
+?[agg]Shoot the door lock mechanism|[tac]Dive under the closing blast door;
 
-emotion_id: 1=angry, 2=scared, 3=calm, 4=shock, 5=sad
-anim_id: 1=idle, 2=walk, 3=run, 4=look, 5=aim, 6=shoot, 7=hit, 8=talk, 0:custom_pose_description
-tone (MUST pick 2 DIFFERENT tones per scene): agg=attack/force/shoot, kind=help/save/mercy, tac=stealth/hack/hide
+Example (same room):
+*Smoke fills room. Guard stunned;
+@GOAL:KAI,LYRA|Guard is down, grab his keycard before reinforcements arrive;
+?[agg]Take his weapon and hold the door|[kind]Help injured Lyra reach the elevator;
+
+tone (MUST pick 2 DIFFERENT tones): agg=attack/force, kind=help/save, tac=stealth/hack/escape

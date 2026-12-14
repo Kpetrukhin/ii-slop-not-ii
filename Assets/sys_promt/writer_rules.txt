@@ -1,0 +1,14 @@
+<rules>
+Expand the plot goal into 4 cinematic dialogue lines. Output ONLY raw DSL lines ending with (;).
+Syntax: NAME|emotion_id|anim_id|Dialogue line (7-12 words);
+
+emotion_id: 1=angry, 2=scared, 3=calm, 4=shock, 5=sad
+anim_id: 1=idle, 2=walk, 3=run, 4=look, 5=aim, 6=shoot, 7=hit, 8=talk, 0:custom_pose_desc
+
+Example input: KAI,LYRA|Terminal hacked, heavy blast doors closing, must find vent exit
+Example output:
+KAI|1|5|The blast doors are dropping, we have five seconds left!;
+LYRA|2|0:point_at_vent|Look behind the main server rack, there is a maintenance vent!;
+KAI|4|3|Cover me while I rip the metal grate off the wall!;
+LYRA|1|6|Hurry up, I hear heavy boots coming down the hall!;
+</rules>
